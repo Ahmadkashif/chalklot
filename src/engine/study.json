@@ -1,0 +1,103 @@
+{
+ "rows": 7126,
+ "twice": 131,
+ "leagues": 65,
+ "fields": 76,
+ "weekly": 645,
+ "x1": {
+  "asked": 2224,
+  "seconds": 1.933,
+  "ours": {
+   "hours": 2224,
+   "below": 0,
+   "none": 0,
+   "tenth": 1,
+   "worst": 1,
+   "faults": 0
+  },
+  "first": {
+   "hours": 2223.95,
+   "below": 0,
+   "none": 0,
+   "tenth": 0.999,
+   "worst": 0.99,
+   "faults": 0,
+   "bestHours": 2224,
+   "leastBelow": 0
+  },
+  "draft": {
+   "hours": 2224,
+   "below": 0,
+   "none": 0,
+   "tenth": 1,
+   "worst": 1,
+   "faults": 0,
+   "bestHours": 2224,
+   "leastBelow": 0
+  }
+ },
+ "x1.5": {
+  "asked": 3979,
+  "seconds": 13.07,
+  "ours": {
+   "hours": 2821.5,
+   "below": 0,
+   "none": 0,
+   "tenth": 0.8755367449957792,
+   "worst": 0.7900262467191601,
+   "faults": 0
+  },
+  "first": {
+   "hours": 2660.163,
+   "below": 20.7,
+   "none": 11.25,
+   "tenth": 0.026,
+   "worst": 0.005,
+   "faults": 0,
+   "bestHours": 2733.25,
+   "leastBelow": 6
+  },
+  "draft": {
+   "hours": 2593.113,
+   "below": 3,
+   "none": 0,
+   "tenth": 0.709,
+   "worst": 0.492,
+   "faults": 0,
+   "bestHours": 2604,
+   "leastBelow": 3
+  }
+ },
+ "x2": {
+  "asked": 4448,
+  "seconds": 7.129,
+  "ours": {
+   "hours": 2798.5,
+   "below": 0,
+   "none": 0,
+   "tenth": 0.8561452275601448,
+   "worst": 0.8032538530835197,
+   "faults": 0
+  },
+  "first": {
+   "hours": 2669.863,
+   "below": 23.2,
+   "none": 12.45,
+   "tenth": 0.021,
+   "worst": 0.002,
+   "faults": 0,
+   "bestHours": 2769.75,
+   "leastBelow": 7
+  },
+  "draft": {
+   "hours": 2591.088,
+   "below": 4.6,
+   "none": 0,
+   "tenth": 0.701,
+   "worst": 0.571,
+   "faults": 0,
+   "bestHours": 2604.75,
+   "leastBelow": 4
+  }
+ }
+}
