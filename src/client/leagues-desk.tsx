@@ -1,0 +1,27 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { LeagueFacts } from "@/product/shapes";
+import { type LeagueRow, num } from "@/product/view";
+import { Num, Pick, Say, Sheet, Text, useRun } from "./bits";
+import { readLeagueList } from "./paste";
+import { send } from "./send";
+type Groups = { id: string; name: string }[];
+const fresh = (g: Groups): LeagueFacts => ({ name: "", contact: "", email: "", group: g[Math.min(1, g.length - 1)]?.id ?? "", players: 0, residents: 0 });
+export function LeaguesDesk({ leagues, groups }: { leagues: LeagueRow[]; groups: Groups }) {
+  const [edit, setEdit] = useState<{ id: string | null; l: LeagueFacts } | null>(null), [paste, setPaste] = useState<string | null>(null), [rest, setRest] = useState(() => fresh(groups).group), { busy, error, note, run } = useRun(), router = useRouter(), l = edit?.l, set = (x: Partial<LeagueFacts>) => setEdit((e) => e && { ...e, l: { ...e.l, ...x } }), read = paste === null ? null : readLeagueList(paste, groups, rest), name = (id: string) => groups.find((g) => g.id === id)?.name;
+  return (
+    <><div className="row"><h1>Leagues</h1><p className="buttons"><button type="button" className="secondary" onClick={() => setPaste("")}>Paste a list</button><button type="button" onClick={() => setEdit({ id: null, l: fresh(groups) })}>Add a league</button></p></div><Say note={note} />
+      {!leagues.length && <section className="empty"><h2>Who asks you for fields?</h2><p>Add each league, club and program with its number of players. The roster you check each season is what the shares are made from.</p></section>}
+      <ul className="leagues">{leagues.map((x) => <li key={x.id}><div><h2>{x.name}</h2><p>{name(x.group) ?? <span className="error">In no group of your newest rules</span>}</p></div><p><b>{num(x.players)}</b> players, <b>{num(x.residents)}</b> from town</p><p>{x.contact || "No contact"}{x.email ? <><br /><a href={`mailto:${x.email}`}>{x.email}</a></> : <><br /><span className="hint">No email address</span></>}</p><button type="button" className="secondary small" onClick={() => { const { id, ...facts } = x; setEdit({ id, l: facts }); }}>Change<span className="sr"> {x.name}</span></button></li>)}</ul>
+      {l && <Sheet title={edit.id ? "Change this league" : "Add a league"} close={() => setEdit(null)}><form onSubmit={(e) => { e.preventDefault(); void run(async () => { if (edit.id) await send(`/api/leagues/${edit.id}`, l, "PUT"); else await send("/api/leagues", { leagues: [l] }); setEdit(null); router.refresh(); }); }}>
+        <div className="grid"><Text label="Name" value={l.name} set={(x) => set({ name: x })} max={80} required /><Pick label="Group in your rules" value={l.group} set={(group) => set({ group })} options={[["", "None, comes last"], ...groups.map((g): [string, string] => [g.id, g.name])]} /><Num label="Players" value={l.players} set={(players) => set({ players })} max={100000} hint="From the roster you checked" /><Num label="Of them from town" value={l.residents} set={(residents) => set({ residents })} max={100000} /><Text label="Contact" value={l.contact} set={(contact) => set({ contact })} max={80} /><Text label="Email" type="email" value={l.email} set={(email) => set({ email })} /></div>
+        <Say error={error} /><p className="buttons"><button type="submit" disabled={busy}>{edit.id ? "Save" : "Add this league"}</button>{edit.id && <button type="button" className="quiet" disabled={busy} onClick={() => run(async () => { await send(`/api/leagues/${edit.id}`, {}, "DELETE"); setEdit(null); router.refresh(); })}>Remove this league</button>}</p></form></Sheet>}
+      {read && <Sheet title="Paste a list" close={() => setPaste(null)}><form onSubmit={(e) => { e.preventDefault(); void run(async () => { await send("/api/leagues", { leagues: read.leagues }); setPaste(null); router.refresh(); return `${read.leagues.length} added.`; }); }}><label className="field"><span>One league on each line</span><textarea rows={8} value={paste!} onChange={(e) => setPaste(e.target.value)} placeholder="Maple Fork Youth Soccer, 720, 610, soccer@example.com, Priya Raman" aria-describedby="paste-hint" /><small id="paste-hint">The name, then the players, then how many of them live in town. An email address, a contact and a group can follow. You can copy the rows from a spreadsheet.</small></label>
+        <Pick label="Group for the lines that name none" value={rest} set={setRest} options={[["", "None, comes last"], ...groups.map((g): [string, string] => [g.id, g.name])]} />
+        {read.leagues.length > 0 && <div className="wide" tabIndex={0} role="region" aria-label="Table"><table><thead><tr><th scope="col">League</th><th scope="col">Players</th><th scope="col">From town</th><th scope="col">Contact</th><th scope="col">Group</th></tr></thead><tbody>{read.leagues.map((x, i) => <tr key={i}><th scope="row">{x.name}</th><td>{x.players}</td><td>{x.residents}</td><td>{[x.contact, x.email].filter(Boolean).join(", ")}</td><td>{name(x.group) ?? "None, comes last"}</td></tr>)}</tbody></table></div>}
+        {read.unread.length > 0 && <div className="note"><p><strong>We could not read these lines.</strong> They will not be added.</p><ul className="dots">{read.unread.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
+        <Say error={error} /><button type="submit" disabled={busy || !read.leagues.length}>Add {read.leagues.length || ""} {read.leagues.length === 1 ? "league" : "leagues"}</button></form></Sheet>}
+    </>
+  );
+}
