@@ -8,6 +8,8 @@ import { env } from "@/server/env";
 import { pageWorkspace } from "@/server/page";
 import { standing, usage } from "@/server/plans";
 import { workspacesOf } from "@/server/workspace";
+import { dayOf } from "@/server/zone";
+import { Zone } from "./zone";
 
 export const metadata: Metadata = { title: "Department" };
 
@@ -21,13 +23,14 @@ export default async function Page() {
   const waiting = db().prepare("select id, email, role from invitation where organizationId = ? and status = 'pending' and expiresAt > ? order by createdAt").all(ws.id, new Date().toISOString()) as Invitation[];
   const s = standing(ws.id);
   const others = workspacesOf(ws.userId).filter((w) => w.id !== ws.id);
-  if (ws.sample) return <><h1>Department</h1><p>This is the sample. Create an account to invite your staff and use your own fields.</p></>;
+  if (ws.sample) return <><h1>Department</h1><p>This is the sample. Create an account to invite your staff and use your own fields.</p><Zone ws={ws} /></>;
   return (
     <>
       <h1>Department</h1>
       <div className="settings">
       <section aria-labelledby="dep"><h2 id="dep">On your letters</h2><DepartmentForm first={readDepartment(ws)} /></section>
       {owner && <RenameForm id={ws.id} name={ws.name} />}
+      <Zone ws={ws} />
       {others.length > 0 && <section aria-labelledby="sw"><h2 id="sw">Your other workspaces</h2><ul>{others.map((w) => <li key={w.id}>{w.name} <Do path="/api/auth/organization/set-active" body={{ organizationId: w.id }} then="/app">Open</Do></li>)}</ul></section>}
 
       <section aria-labelledby="people">
@@ -49,7 +52,7 @@ export default async function Page() {
 
       <section aria-labelledby="plan">
         <h2 id="plan">Plan</h2>
-        <p>{s.plan.name}{s.state === "trial" && s.billing && ` until ${s.trialEndsAt.slice(0, 10)}`}{s.state === "ended" && ", ended"}</p>
+        <p>{s.plan.name}{s.state === "trial" && s.billing && ` until ${dayOf(ws, s.trialEndsAt)}`}{s.state === "ended" && ", ended"}</p>
         <ul>{usage(ws.id).map((u) => <li key={u.name}>{({ storageMb: "Storage, MB", members: "People", fields: "Fields", seasons: "Seasons that are not over" } as Record<string, string>)[u.name] ?? u.name}: {Math.ceil(u.used)} of {u.max}</li>)}</ul>
         {!s.billing && <p>Free while we&apos;re starting out. We&apos;ll ask before we charge.</p>}
         {owner && s.billing && (s.state === "paid"

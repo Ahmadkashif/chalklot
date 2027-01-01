@@ -3,6 +3,7 @@ import { db } from "../server/db.ts";
 import { Oops } from "../server/errors.ts";
 import { assertRoom } from "../server/plans.ts";
 import type { Workspace } from "../server/workspace.ts";
+import { today } from "../server/zone.ts";
 import type { Field } from "../engine/index.ts";
 import type { FieldFacts, LeagueFacts } from "./shapes.ts";
 import type { Department, LeagueRow } from "./view.ts";
@@ -46,8 +47,8 @@ export function addLeagues(ws: Ws, given: LeagueFacts[]): LeagueRow[] {
   return db().transaction(() => given.map((l) => {
     if (taken(readLeagues(ws), l.name)) throw new Oops(409, `You already have a league called ${l.name}. Nothing was added.`);
     if (ws.data.count("league") >= 300) throw new Oops(400, "300 leagues is the most this program can hold.");
-    const row = ws.data.insert<Row>("league", leagueRow(l)), today = new Date().toISOString().slice(0, 10);
-    for (const s of ws.data.list<Row>("season")) if ((JSON.parse(String(s.doc)) as { to: string }).to >= today) ws.data.insert("entry", { season_id: s.id, league_id: row.id });
+    const row = ws.data.insert<Row>("league", leagueRow(l)), day = today(ws);
+    for (const s of ws.data.list<Row>("season")) if ((JSON.parse(String(s.doc)) as { to: string }).to >= day) ws.data.insert("entry", { season_id: s.id, league_id: row.id });
     ws.record("league.added", l.name); return toLeague(row);
   }))();
 }

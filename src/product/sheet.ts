@@ -50,8 +50,8 @@ export function weekPdf(x: Paper): Promise<Uint8Array<ArrayBuffer>> {
   }, [x.department, doc.name, town.fields.map((f) => f.name), town.leagues.map((l) => l.name), town.wants.map((w) => w.name), town.policy.groups, x.approved?.by], "landscape");
 }
 /** One letter for each league: what it gets, its share, and why not more. */
-export function lettersPdf(x: Paper, leagues: LeagueRow[], sentAt: string | null): Promise<Uint8Array<ArrayBuffer>> {
-  const { doc, town, slots, shares, misses } = x.frozen, p = town.policy, until = sentAt && dateText(new Date(Date.parse(sentAt.slice(0, 10)) + x.appealDays * 86400000).toISOString().slice(0, 10));
+export function lettersPdf(x: Paper, leagues: LeagueRow[], sentAt: string | null, appealBy: string | null): Promise<Uint8Array<ArrayBuffer>> {
+  const { doc, town, slots, shares, misses } = x.frozen, p = town.policy, until = appealBy && dateText(appealBy);
   return make(`${x.department}: letters for ${doc.name}`, (d) => leagues.forEach((l, i) => {
     if (i) d.addPage(); const s = shares.find((y) => y.league === l.id)!, mine = slots.filter((y) => y.league === l.id).sort((a, b) => WEEK.indexOf(a.day) - WEEK.indexOf(b.day) || a.from - b.from), wants = town.wants.filter((w) => w.league === l.id), short = misses.filter((m) => wants.some((w) => w.id === m.want)), group = p.groups.find((g) => g.id === town.leagues.find((y) => y.id === l.id)?.group)?.name;
     corner(d); d.font("b").fontSize(11).fillColor(INK).text(x.department, 48, 40); d.font("r").fontSize(10); if (x.contact) d.text(x.contact); if (sentAt) d.text(dateText(sentAt.slice(0, 10))); d.moveDown(1).font("b").fontSize(20).fillColor(MAIN).text(`${l.name}: your fields for ${doc.name}`, { width: width(d) }).moveDown(0.4);
