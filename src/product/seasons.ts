@@ -3,6 +3,7 @@ import { sendMail } from "../server/email.ts";
 import { Oops } from "../server/errors.ts";
 import { assertRoom } from "../server/plans.ts";
 import { makeShare } from "../server/share.ts";
+import { dayOf, today } from "../server/zone.ts";
 import { Board, check, days, type Field, freeFor, makePlan, offOn, type Plan, plus, PRESETS, type Slot, takes, type Town, type Want, weekday, wide } from "../engine/index.ts";
 import type { SeasonChange, NewSeason } from "./shapes.ts";
 import { type Data, newId, readDepartment, readFields, readLeagues, type Ws } from "./town.ts";
@@ -10,13 +11,16 @@ import { type Answer, type Approval, clock, dateText, DAYS, type Entry, type Fro
 import type { z } from "zod";
 
 export type SeasonRow = { id: string; name: string; starts: string; version: number; doc: string };
-export type EntryRow = { id: string; season_id: string; league_id: string; wants: string; note: string; asked_at: string | null; asked_by: string; answer: string | null; games: string | null };
+export type EntryRow = { id: string; workspace_id: string; season_id: string; league_id: string; wants: string; note: string; asked_at: string | null; asked_by: string; answer: string | null; games: string | null };
 type StepRow = { id: string; version: number; label: string; by_name: string; doc: string | null; undone: number; created_at: string };
-export type ApprovalRow = { id: string; season_id: string; number: number; by_name: string; reason: string; faults: string; state: string; sent_at: string | null; created_at: string };
+export type ApprovalRow = { id: string; workspace_id: string; season_id: string; number: number; by_name: string; reason: string; faults: string; state: string; sent_at: string | null; appeal_by: string | null; created_at: string };
 const WHAT = "That season";
 
-export const toEntry = (r: EntryRow): Entry => ({ id: r.id, league: r.league_id, wants: JSON.parse(r.wants), note: r.note, askedAt: r.asked_at, askedBy: r.asked_by, answer: r.answer ? JSON.parse(r.answer) as Answer : null, games: r.games ? JSON.parse(r.games) as GamesDoc : null });
-export const toApproval = (a: ApprovalRow): Approval => ({ id: a.id, number: a.number, by: a.by_name, at: a.created_at, reason: a.reason, faults: JSON.parse(a.faults), sentAt: a.sent_at });
+/** A time as the day it was for the department, which is what every page and file shows. */
+const dayIn = (r: { workspace_id: string }, at: string) => dayOf({ id: r.workspace_id }, at);
+const answerOf = (r: EntryRow): Answer | null => { if (!r.answer) return null; const a = JSON.parse(r.answer) as Answer; return { ...a, at: dayIn(r, a.at), replyAt: a.replyAt && dayIn(r, a.replyAt) }; };
+export const toEntry = (r: EntryRow): Entry => ({ id: r.id, league: r.league_id, wants: JSON.parse(r.wants), note: r.note, askedAt: r.asked_at && dayIn(r, r.asked_at), askedBy: r.asked_by, answer: answerOf(r), games: r.games ? JSON.parse(r.games) as GamesDoc : null });
+export const toApproval = (a: ApprovalRow): Approval => ({ id: a.id, number: a.number, by: a.by_name, at: dayIn(a, a.created_at), reason: a.reason, faults: JSON.parse(a.faults), sentAt: a.sent_at && dayIn(a, a.sent_at), appealBy: a.appeal_by });
 export const lastApproval = (ws: Data, season_id: string, sent = false) => ws.data.list<ApprovalRow>("approval", { where: { season_id }, order: "number", desc: true, limit: 50 }).find((a) => !sent || a.sent_at);
 export const readEntries = (ws: Data, season_id: string) => ws.data.list<EntryRow>("entry", { where: { season_id } }).map(toEntry);
 
@@ -156,10 +160,10 @@ export async function inviteLeagues(ws: Ws, id: string): Promise<{ view: SeasonV
 /** Sends each league its answer. The page behind the link always shows the newest one that was sent. */
 export async function sendLetters(ws: Ws, id: string, base: number): Promise<{ view: SeasonView; sent: number; without: number }> {
   const v = openSeason(ws, id, base), { contact, appealDays } = readDepartment(ws); if (!v.approved) throw new Oops(409, "Approve the plan first."); if (!v.same) throw new Oops(409, "The plan has changed since it was approved. Approve it again, then send it."); if (v.approved.sentAt) throw new Oops(409, "These letters were sent already.");
-  const at = new Date().toISOString(); ws.data.update("approval", v.approved.id, { sent_at: at }); let sent = 0, without = 0;
+  const appeal_by = plus(today(ws), appealDays); ws.data.update("approval", v.approved.id, { sent_at: new Date().toISOString(), appeal_by }); let sent = 0, without = 0;
   for (const e of v.entries.filter((x) => x.askedAt)) {
     const l = v.leagues.find((x) => x.id === e.league)!, s = v.shares.find((x) => x.league === l.id)!, url = linkFor(ws, e.id, v.doc.to); if (!l.email || ws.sample) { without++; continue; } sent++;
-    await sendMail({ to: l.email, subject: `${ws.name}: your fields for ${v.doc.name}`, text: `Hello ${l.contact || l.name},\n\n${l.name} asked for ${num(s.asked)} field hours a week and gets ${num(s.given)}. Your days, fields and the reasons are here:\n${url}\n\nPlease accept them there, or appeal by ${dateText(plus(at.slice(0, 10), appealDays))}.\n\n${ws.name}${contact ? `\n${contact}` : ""}\n` });
+    await sendMail({ to: l.email, subject: `${ws.name}: your fields for ${v.doc.name}`, text: `Hello ${l.contact || l.name},\n\n${l.name} asked for ${num(s.asked)} field hours a week and gets ${num(s.given)}. Your days, fields and the reasons are here:\n${url}\n\nPlease accept them there, or appeal by ${dateText(appeal_by)}.\n\n${ws.name}${contact ? `\n${contact}` : ""}\n` });
   }
   ws.record("season.sent", `${v.doc.name}: ${sent}`); return { view: readSeason(ws, id), sent, without };
 }

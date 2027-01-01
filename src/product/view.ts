@@ -11,7 +11,7 @@ export type SeasonDoc = { name: string; from: string; to: string; dark: number; 
 export type Answer = { number: number; ok: boolean; text: string; by: string; at: string; reply: string; replyBy: string; replyAt: string };
 export type GamesDoc = { teams: Team[]; each: number; games: Game[]; refs: Ref[]; need: number; by: Record<string, string[]>; at: string };
 export type Entry = { id: string; league: string; wants: Want[]; note: string; askedAt: string | null; askedBy: string; answer: Answer | null; games: GamesDoc | null };
-export type Approval = { id: string; number: number; by: string; at: string; reason: string; faults: string[]; sentAt: string | null };
+export type Approval = { id: string; number: number; by: string; at: string; reason: string; faults: string[]; sentAt: string | null; appealBy: string | null };
 export type Frozen = { doc: SeasonDoc; town: Town; slots: Slot[]; shares: Share[]; misses: Miss[] };
 export type SeasonView = {
   id: string; version: number; doc: SeasonDoc; fields: Field[]; leagues: LeagueRow[]; entries: Entry[]; shares: Share[]; misses: Miss[]; hours: number; faults: Fault[];

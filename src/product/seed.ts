@@ -1,6 +1,7 @@
 import { db } from "../server/db.ts";
 import { record } from "../server/audit.ts";
 import type { Scoped } from "../server/scoped.ts";
+import { today } from "../server/zone.ts";
 import { PRESETS } from "../engine/presets.ts";
 import { plus, weekday } from "../engine/calendar.ts";
 import { answerLetter, changeGames, replyTo, saveAsk } from "./entries.ts";
@@ -10,7 +11,7 @@ import { addFields, addLeagues, saveDepartment, type Ws } from "./town.ts";
 
 /** Fills a sample workspace. Used by "try it with sample data" and by `npm run seed`. Keep every name made up. */
 export async function seedSample({ id, data }: { id: string; data: Scoped }) {
-  const as = (userName: string) => ({ id, data, userName, sample: true, name: "Maple Fork Parks", record: (action: string, subject?: string | null) => record({ workspaceId: id, userId: null, userName }, action, subject) }) as unknown as Ws, ws = as("Dana Whitfield"), today = new Date().toISOString().slice(0, 10), monday = plus(today, -((weekday(today) + 6) % 7));
+  const as = (userName: string) => ({ id, data, userName, sample: true, name: "Maple Fork Parks", record: (action: string, subject?: string | null) => record({ workspaceId: id, userId: null, userName }, action, subject) }) as unknown as Ws, ws = as("Dana Whitfield"), day = today({ id }), monday = plus(day, -((weekday(day) + 6) % 7));
   db().prepare("update organization set name = ? where id = ?").run(ws.name, id);
   const call = (d: string) => { const m = Number(d.slice(5, 7)); return `${m < 3 || m === 12 ? "Winter" : m < 6 ? "Spring" : m < 9 ? "Summer" : "Fall"} ${m === 12 ? Number(d.slice(0, 4)) + 1 : d.slice(0, 4)}`; }, dark = (d: string) => /* A town in the south, where evenings stay light longer. */ [1080, 1095, 1170, 1185, 1200, 1215, 1215, 1200, 1170, 1125, 1065, 1065][Number(d.slice(5, 7)) - 1];
   saveDepartment(ws, { contact: "Dana Whitfield, 555-0142, fields@example.com", appealDays: 7 });
@@ -38,7 +39,7 @@ export async function seedSample({ id, data }: { id: string; data: Scoped }) {
   };
   const policy = { ...PRESETS.find((p) => p.id === "own")!.policy, cap: 0.4 }, league = (n: string) => leagues.find((l) => l.name === n)!, run = (sid: string, c: SeasonChange) => changeSeason(ws, sid, readSeason(ws, sid).version, c);
   const start = (from: string, to: string, due: string, copy: string | null = null) => addSeason(ws, { name: call(plus(from, 35)), from, to, dark: dark(from), due, preset: "own", policy, copy }).id, entry = (sid: string, name: string) => readSeason(ws, sid).entries.find((e) => e.league === league(name).id)!;
-  const send = async (sid: string, from: string, letters = 10) => { const a = lastApproval(ws, sid)!; await sendLetters(ws, sid, readSeason(ws, sid).version); data.update("approval", a.id, { created_at: `${plus(from, -letters)}T15:20:00.000Z`, sent_at: `${plus(from, -letters)}T16:05:00.000Z` }); };
+  const send = async (sid: string, from: string, letters = 10) => { const a = lastApproval(ws, sid)!; await sendLetters(ws, sid, readSeason(ws, sid).version); data.update("approval", a.id, { created_at: `${plus(from, -letters)}T15:20:00.000Z`, sent_at: `${plus(from, -letters)}T16:05:00.000Z`, appeal_by: plus(from, 7 - letters) }); };
 
   // The season that is on now: approved, sent, answered, with games, and a wet day behind it.
   const now = start(spring, plus(spring, 69), plus(spring, -28));
@@ -53,7 +54,7 @@ export async function seedSample({ id, data }: { id: string; data: Scoped }) {
   build("Maple Fork Youth Soccer", [["U10", 8], ["U12", 6]], 7, ["Ivo Marsh", "Jill Tate", "Ken Abara", "Lena Fischer", "Mo Haddad", "Nell Byrne", "Omar Diaz", "Pia Sorensen"], 2); build("Maple Fork Little Diamonds", [["Minors", 6], ["Majors", 6]], 6, ["Quinn Avery", "Ray Costa", "Sue Lang", "Ted Park"], 1); build("Saturday Flag League", [["Open", 8]], 7, ["Uma Reyes", "Vic Stone", "Wes Hart"], 1);
 
   // The next season: requests are coming in, and there is a first draft of the plan.
-  const next = plus(spring, 112), later = start(next, plus(next, 69), plus(today, 18), now);
+  const next = plus(spring, 112), later = start(next, plus(next, 69), plus(day, 18), now);
   for (const name of Object.keys(asks).slice(0, 7)) { const e = entry(later, name), more = name === "Fork Valley Softball" ? 2 : 0; saveAsk(ws, e.id, e.wants.map((x) => ({ ...x, teams: x.teams + (x.kind === "practice" ? more : 0) })), "", league(name).contact); }
   run(later, { do: "make" });
 }

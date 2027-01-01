@@ -21,7 +21,7 @@ test("the whole season: requests, plan, a change by hand, approval, letters, ans
   expect(leagues.length + fields.length).toBe(3);
 });
 test("a request sent by link stops at the deadline and once the plan is approved", async () => {
-  const p = await signUp(), t = await town(p, { season: { due: plus(-1) } }), { path } = await linkOf(p, t.a), guest = new Browser(); expect((await guest.post(path, { ask: "request", by: "Ana", wants: [wantOf()] })).status).toBe(409);
+  const p = await signUp(), t = await town(p, { season: { due: plus(-2) } }), { path } = await linkOf(p, t.a), guest = new Browser(); expect((await guest.post(path, { ask: "request", by: "Ana", wants: [wantOf()] })).status).toBe(409);
   const q = await signUp(), s = await sent(q), link = await linkOf(q, s.a); expect((await guest.post(link.path, { ask: "request", by: "Ana", wants: [wantOf()] })).status).toBe(409);
   expect((await guest.post(link.path, { ask: "request", by: "", wants: [wantOf()] })).status).toBe(400);
 });
