@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { checkPage, lastMail, linkIn, newEmail, openMenu, password, signIn, signUp } from "./helpers";
+import { checkPage, lastMail, linkIn, newEmail, openMenu, password, quietLink, signIn, signUp } from "./helpers";
 
 // Each run has its own address, so the sign-up limit does not stop the tests.
 test.beforeEach(async ({ context }, info) => {
@@ -30,7 +30,7 @@ test("from sign-up to letters, an appeal, a rain day and games", async ({ page, 
 
   // A league asks on its own page, without an account.
   const other = await browser.newContext({ viewport: page.viewportSize() }), league = await other.newPage(), link = linkIn(lastMail(north));
-  expect((await league.goto(link))!.headers()["x-robots-tag"]).toContain("noindex"); await checkPage(league);
+  expect((await league.goto(link))!.headers()["x-robots-tag"]).toContain("noindex"); await checkPage(league); await quietLink(league.request, link);
   await league.getByLabel("What is it for?").fill("U10 practice"); await league.getByLabel("Teams").fill("12"); await league.getByLabel("Practices a week for each team").fill("2");
   await league.getByRole("button", { name: "Add another request" }).click(); await league.getByLabel("What is it for?").last().fill("Saturday games"); await league.getByLabel("Practice or games").last().selectOption("game"); await league.getByLabel("Teams").last().fill("4"); await league.getByLabel("Games a week").fill("2"); await league.getByLabel("Not before").last().selectOption({ label: "8 AM" });
   await league.getByLabel("Your name").fill("Ana Ruiz"); await league.getByRole("button", { name: /^Send/ }).click(); await expect(league.getByRole("heading", { name: "Your request is in" })).toBeVisible();
@@ -104,7 +104,7 @@ test("on a phone the links are behind one Menu button", async ({ page }, info) =
 });
 
 test("every public page is accessible and fits, and the contact form saves", async ({ page }) => {
-  for (const path of ["/", "/how-it-works", "/method", "/pricing", "/help", "/privacy", "/terms", "/sign-up", "/sign-in", "/forgot", "/reset", "/no-such-page", "/contact"]) { await page.goto(path); await checkPage(page); }
+  for (const path of ["/", "/how-it-works", "/method", "/pricing", "/help", "/privacy", "/terms", "/sign-up", "/sign-in", "/forgot", "/reset", "/no-such-page", "/s/AAAAAAAAAAAAAAAAAAAAAA", "/contact"]) { await page.goto(path); await checkPage(page); }
   await page.getByLabel("Your name").fill("Sam"); await page.getByLabel("Email").fill("sam@example.com"); await page.getByLabel("Message").fill("Hello there"); await page.getByRole("button", { name: "Send message" }).click(); await expect(page.getByText("Your message is saved")).toBeVisible();
   await page.goto("/sign-in"); await page.getByLabel("Email").fill("nobody@example.com"); await page.getByLabel("Password").fill("not the password"); await page.getByRole("button", { name: "Sign in" }).click(); await expect(page.getByRole("alert").filter({ hasText: "Invalid email or password" })).toBeVisible();
 });
